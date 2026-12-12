@@ -1329,6 +1329,10 @@ export type Database = {
         Returns: undefined
       }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
+      like_video: {
+        Args: { _device_id: string; _video_id: string }
+        Returns: undefined
+      }
       unlike_video: {
         Args: { _device_id: string; _video_id: string }
         Returns: undefined

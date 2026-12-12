@@ -11,6 +11,7 @@ import { getVideoThumbnail, defaultVideoCover } from "@/lib/videoThumb";
 import { AlbumsRail } from "@/components/AlbumsRail";
 import { ThumbImage } from "@/components/ThumbImage";
 import { publicViewsLabel, publicLikesLabel } from "@/lib/socialStats";
+import { toast } from "sonner";
 
 function getUserId(): string {
   let id = localStorage.getItem("lvp_user_id");
@@ -47,15 +48,19 @@ const Videos = () => {
 
     const newLiked = new Set(likedSet);
 
-    if (isLiked) {
-      newLiked.delete(videoId);
-      await supabase.rpc("unlike_video", { _video_id: videoId, _device_id: userId });
-      await supabase.from("videos").update({ likes_count: Math.max(0, (video.likes_count || 1) - 1) }).eq("id", videoId);
-    } else {
-      newLiked.add(videoId);
-      await supabase.from("video_likes").insert({ video_id: videoId, device_id: userId });
-      await supabase.from("videos").update({ likes_count: (video.likes_count || 0) + 1 }).eq("id", videoId);
+    try {
+      const { error } = await supabase.rpc(isLiked ? "unlike_video" : "like_video", {
+        _video_id: videoId,
+        _device_id: userId,
+      });
+      if (error) throw error;
+    } catch {
+      toast.error("Não foi possível atualizar sua curtida. Tente novamente.");
+      return;
     }
+
+    if (isLiked) newLiked.delete(videoId);
+    else newLiked.add(videoId);
 
     setLikedSet(newLiked);
     localStorage.setItem("lvp_likes", JSON.stringify([...newLiked]));

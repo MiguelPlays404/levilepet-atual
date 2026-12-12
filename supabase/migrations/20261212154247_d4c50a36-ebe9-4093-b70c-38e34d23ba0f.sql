@@ -1,0 +1,1 @@
+GRANT INSERT ON public.video_likes TO anon;
