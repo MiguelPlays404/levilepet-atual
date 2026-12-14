@@ -270,6 +270,8 @@ CREATE TABLE IF NOT EXISTS public.auth_lockouts (
 DO $$
 DECLARE
   t text;
+  read_predicate text;
+  read_roles text;
   public_tables text[] := ARRAY[
     'site_config','photos','videos','video_likes','albums','album_items',
     'hoje_no_le_ville','home_sections','nav_items','guia_articles','vagas',
@@ -282,8 +284,18 @@ BEGIN
     EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON public.%I TO authenticated', t);
     EXECUTE format('GRANT ALL ON public.%I TO service_role', t);
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+    read_predicate := CASE t
+      WHEN 'photos' THEN 'is_active = true AND (publish_at IS NULL OR publish_at <= now())'
+      WHEN 'videos' THEN 'is_active = true AND (publish_at IS NULL OR publish_at <= now())'
+      WHEN 'albums' THEN 'is_active = true AND (publish_at IS NULL OR publish_at <= now()) AND (expire_at IS NULL OR expire_at > now())'
+      WHEN 'album_items' THEN 'EXISTS (SELECT 1 FROM public.albums a WHERE a.id = album_items.album_id AND a.is_active = true AND (a.publish_at IS NULL OR a.publish_at <= now()) AND (a.expire_at IS NULL OR a.expire_at > now()))'
+      ELSE 'true'
+    END;
+    read_roles := CASE WHEN t IN ('photos', 'videos', 'albums', 'album_items')
+      THEN 'TO anon, authenticated' ELSE '' END;
     EXECUTE format(
-      'CREATE POLICY %I ON public.%I FOR SELECT USING (true)', t || '_public_read', t);
+      'CREATE POLICY %I ON public.%I FOR SELECT %s USING (%s)',
+      t || '_public_read', t, read_roles, read_predicate);
     EXECUTE format(
       'CREATE POLICY %I ON public.%I FOR ALL TO authenticated
          USING (public.has_role(auth.uid(), ''admin''))
