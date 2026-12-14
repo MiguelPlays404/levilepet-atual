@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { AdminLayout } from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows, countRows } from "@/lib/fetchAll";
-import { Image, Video, Heart, Hotel, Camera, Settings, Share2, Shield, BookOpen, Palette, Compass, Type, CalendarClock } from "lucide-react";
+import { Image, Video, Heart, Hotel, Camera, Settings, Share2, Shield, BookOpen, Palette, Compass, Type, CalendarClock, FileArchive } from "lucide-react";
 import { Link } from "react-router-dom";
 
 function AnimatedCounter({ end, duration = 1200 }: { end: number; duration?: number }) {
@@ -68,6 +68,7 @@ export default function AdminDashboard() {
     { label: "Textos das Páginas", path: "/admin/textos-paginas", icon: Type },
     { label: "Gerenciar Fotos", path: "/admin/fotos", icon: Camera },
     { label: "Gerenciar Vídeos", path: "/admin/videos", icon: Video },
+    { label: "Abastecer com ZIP", path: "/admin/abastecer-zip", icon: FileArchive },
     { label: "Configurações", path: "/admin/config", icon: Settings },
     { label: "Redes Sociais", path: "/admin/social", icon: Share2 },
     { label: "Segurança", path: "/admin/seguranca", icon: Shield },

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { AdminLayout } from "@/components/AdminLayout";
 import { MediaUploader } from "@/components/MediaUploader";
 import { BulkActionsBar } from "@/components/BulkActionsBar";
@@ -6,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { invalidateCache } from "@/lib/dataCache";
-import { Trash2, Star, Eye, EyeOff, Pencil, X, Search, Check, ArrowUpDown } from "lucide-react";
+import { Trash2, Star, Eye, EyeOff, Pencil, X, Search, Check, ArrowUpDown, FileArchive } from "lucide-react";
 
 const categories = [
   { value: "galeria", label: "Galeria Geral" },
@@ -191,9 +192,15 @@ export default function AdminPhotos() {
 
       {/* Upload com barra de progresso */}
       <div className="bg-[#18181B] rounded-2xl p-6 mb-8 border border-white/[0.07]">
-        <div className="flex items-center gap-3 mb-3">
+        <div className="flex flex-wrap items-center gap-3 mb-3">
           <h3 className="font-heading font-semibold text-sm">Adicionar foto</h3>
           <span className="text-xs text-[#71717A] ml-auto">Marque todos os locais onde essa foto deve aparecer</span>
+          <Link
+            to="/admin/abastecer-zip"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-heading font-semibold bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 transition-colors"
+          >
+            <FileArchive className="w-3.5 h-3.5" /> Abastecer com ZIP
+          </Link>
         </div>
         <div className="flex flex-wrap gap-2 mb-4">
           {LOCATIONS.map(loc => (

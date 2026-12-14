@@ -61,6 +61,7 @@ const AdminVagas = lazy(() => import("./pages/admin/AdminVagas"));
 const AdminBackup = lazy(() => import("./pages/admin/AdminBackup"));
 const AdminAlbuns = lazy(() => import("./pages/admin/AdminAlbuns"));
 const AdminDownloads = lazy(() => import("./pages/admin/AdminDownloads"));
+const AdminZipUpload = lazy(() => import("./pages/admin/AdminZipUpload"));
 const AdminAuditoria = lazy(() => import("./pages/admin/AdminAuditoria"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminShell = lazy(() =>
@@ -247,6 +248,7 @@ const App = () => (
                     <Route path="/admin/backup" element={<AdminBackup />} />
                     <Route path="/admin/albuns" element={<AdminAlbuns />} />
                     <Route path="/admin/downloads" element={<AdminDownloads />} />
+                    <Route path="/admin/abastecer-zip" element={<AdminZipUpload />} />
                     <Route path="/admin/auditoria" element={<AdminAuditoria />} />
                   </Route>
                   <Route path="*" element={<NotFound />} />

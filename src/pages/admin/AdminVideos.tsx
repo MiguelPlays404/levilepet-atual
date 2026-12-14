@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { AdminLayout } from "@/components/AdminLayout";
 import { MediaUploader } from "@/components/MediaUploader";
 import { AspectRatioPicker, aspectToOrientation, aspectClass, ASPECT_OPTIONS } from "@/components/AspectRatioPicker";
@@ -8,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { invalidateCache } from "@/lib/dataCache";
 import { getYoutubeThumbnail } from "@/lib/youtube";
-import { Link2, Trash2, Eye, EyeOff, Star, Upload, Check, Image as ImageIcon } from "lucide-react";
+import { Link2, Trash2, Eye, EyeOff, Star, Upload, Check, Image as ImageIcon, FileArchive } from "lucide-react";
 import { VideoThumbnailEditor } from "@/components/VideoThumbnailEditor";
 import { getVideoThumbnail } from "@/lib/videoThumb";
 
@@ -245,7 +246,15 @@ export default function AdminVideos() {
     <AdminLayout title="Gerenciar Vídeos">
       {/* Locais para novos vídeos */}
       <div className="bg-[#18181B] rounded-xl p-4 border border-white/[0.07] mb-4">
-        <p className="text-xs text-[#A1A1AA] mb-2 font-heading">Onde os novos vídeos vão aparecer:</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <p className="text-xs text-[#A1A1AA] font-heading">Onde os novos vídeos vão aparecer:</p>
+          <Link
+            to="/admin/abastecer-zip"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-heading font-semibold bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 transition-colors"
+          >
+            <FileArchive className="w-3.5 h-3.5" /> Abastecer com ZIP
+          </Link>
+        </div>
         <div className="flex flex-wrap gap-2">
           {LOCATIONS.map(loc => (
             <button key={loc.key} onClick={() => toggleAddLocation(loc.key)}
