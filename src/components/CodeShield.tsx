@@ -5,8 +5,8 @@ import { useEffect } from "react";
  *
  * Bloqueia: menu de contexto, F12, Ctrl/Cmd+Shift+I/J/C/K/E, Ctrl/Cmd+U (view-source),
  * Ctrl/Cmd+S / P / A, arrasto de imagens, seleção em massa, colagem de
- * `javascript:`/`view-source:` na barra e mantém um detector de DevTools que
- * borra a tela enquanto o painel estiver aberto.
+ * `javascript:`/`view-source:` na barra.
+ * Não detecta DevTools pelo tamanho da janela: isso bloqueia visitantes legítimos.
  *
  * Observação honesta: nenhum site consegue impedir 100% o view-source — o
  * navegador é do usuário e o HTML/JS precisa chegar até ele. Isto eleva muito
@@ -14,7 +14,6 @@ import { useEffect } from "react";
  * servidor (nada sensível trafega no bundle).
  */
 const MESSAGE = "Le Ville Pet tem seus códigos e direitos reservados.";
-const BLUR_ID = "lvp-code-shield-blur";
 
 function showNotice() {
   const id = "lvp-code-shield-notice";
@@ -32,27 +31,6 @@ function showNotice() {
   ].join(";");
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 2600);
-}
-
-function setBlur(active: boolean) {
-  const existing = document.getElementById(BLUR_ID);
-  if (!active) {
-    existing?.remove();
-    document.documentElement.style.removeProperty("overflow");
-    return;
-  }
-  if (existing) return;
-  const el = document.createElement("div");
-  el.id = BLUR_ID;
-  el.innerHTML =
-    `<div style="max-width:420px;text-align:center;color:#F5C000;font:600 16px/1.5 Inter,system-ui,sans-serif">${MESSAGE}<br><span style="color:#fff;font-weight:400;font-size:14px">Feche as ferramentas de desenvolvedor para continuar navegando.</span></div>`;
-  el.style.cssText = [
-    "position:fixed", "inset:0", "z-index:2147483646",
-    "background:#09090B", "display:flex", "align-items:center",
-    "justify-content:center", "padding:24px",
-  ].join(";");
-  document.body.appendChild(el);
-  document.documentElement.style.overflow = "hidden";
 }
 
 export function CodeShield() {
@@ -112,20 +90,6 @@ export function CodeShield() {
       if (e.button === 1) e.preventDefault(); // clique do meio (abrir em nova aba/colar)
     };
 
-    // Detector simples de DevTools (janela desencaixada ou docked)
-    const THRESHOLD = 170;
-    let blurred = false;
-    const checkDevtools = () => {
-      const open =
-        window.outerWidth - window.innerWidth > THRESHOLD ||
-        window.outerHeight - window.innerHeight > THRESHOLD;
-      if (open !== blurred) {
-        blurred = open;
-        setBlur(open);
-      }
-    };
-    const timer = window.setInterval(checkDevtools, 800);
-
     // CSS de reforço (seleção e arrasto)
     const style = document.createElement("style");
     style.textContent =
@@ -141,19 +105,15 @@ export function CodeShield() {
     document.addEventListener("copy", onCopy, true);
     document.addEventListener("selectstart", onSelectStart);
     document.addEventListener("auxclick", onAuxClick, true);
-    window.addEventListener("resize", checkDevtools);
 
     return () => {
-      window.clearInterval(timer);
       style.remove();
-      setBlur(false);
       document.removeEventListener("contextmenu", onContextMenu);
       document.removeEventListener("keydown", onKeyDown, true);
       document.removeEventListener("dragstart", onDragStart);
       document.removeEventListener("copy", onCopy, true);
       document.removeEventListener("selectstart", onSelectStart);
       document.removeEventListener("auxclick", onAuxClick, true);
-      window.removeEventListener("resize", checkDevtools);
     };
   }, []);
 
