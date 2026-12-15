@@ -12,6 +12,7 @@ import { AlbumsRail } from "@/components/AlbumsRail";
 const Hotelzinho = () => {
   const [content, setContent] = useState<any>(null);
   const [photos, setPhotos] = useState<any[]>([]);
+  const [visibleCount, setVisibleCount] = useState(12);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [waNum, setWaNum] = useState('5514997145610');
   const [cfg, setCfg] = useState<any>(null);
@@ -114,12 +115,13 @@ const Hotelzinho = () => {
           <div className="container mx-auto px-4">
             <h2 data-animate="fade-up" className="section-title text-white text-center mb-10">{cfg?.hotel_gallery_section_title || 'Nosso Espaço'}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {photos.map((photo, i) => (
+              {photos.slice(0, visibleCount).map((photo, i) => (
                 <button key={photo.id} aria-label={photo.title ? `Ver foto: ${photo.title}` : "Ver foto"} data-animate="fade-scale" data-delay={String(Math.min(i, 5))} onClick={() => setLightboxIndex(i)}
                   className="group relative aspect-[4/3] rounded-[14px] overflow-hidden bg-[#333]">
                   <img src={photo.image_url} alt={photo.title || "Foto do hotelzinho Le Ville Pet"}
                     className="w-full h-full object-cover group-hover:scale-[1.08] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     loading="lazy"
+                    decoding="async"
                     onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }}
                   />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all flex items-center justify-center">
@@ -128,6 +130,13 @@ const Hotelzinho = () => {
                 </button>
               ))}
             </div>
+            {visibleCount < photos.length && (
+              <div className="text-center mt-8">
+                <button onClick={() => setVisibleCount(c => c + 12)} className="btn-secondary">
+                  Ver mais fotos ({photos.length - visibleCount} restantes)
+                </button>
+              </div>
+            )}
           </div>
         </section>
       )}

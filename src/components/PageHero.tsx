@@ -26,7 +26,7 @@ export function PageHero({ badge, title, subtitle, bgImage, tall }: PageHeroProp
       {bgImage && (
         <>
           {isVideo ? (
-            <video src={bgImage} className="absolute inset-0 w-full h-full object-cover" autoPlay muted loop playsInline />
+            <video src={bgImage} className="absolute inset-0 w-full h-full object-cover" autoPlay muted loop playsInline preload="metadata" />
           ) : (
             <img src={bgImage} alt="" className="absolute inset-0 w-full h-full object-cover" loading="eager" decoding="sync" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
           )}

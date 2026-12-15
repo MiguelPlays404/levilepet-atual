@@ -10,6 +10,7 @@ import { getSiteConfig, getConhecerContent, getPhotos } from "@/lib/dataCache";
 const VenhaNosConhecer = () => {
   const [content, setContent] = useState<any>(null);
   const [photos, setPhotos] = useState<any[]>([]);
+  const [visibleCount, setVisibleCount] = useState(12);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [waNum, setWaNum] = useState('5514997145610');
   const [waMsg, setWaMsg] = useState('Olá! Vim pelo site e gostaria de conhecer o Le Ville Pet.');
@@ -63,7 +64,7 @@ const VenhaNosConhecer = () => {
                   className={`rounded-xl overflow-hidden cursor-pointer group bg-[#E5E5E5] ${i === 0 ? "col-span-2 aspect-[16/9]" : "aspect-square"}`}
                   onClick={() => setLightboxIndex(i)}
                 >
-                  <img src={photo.image_url} alt={photo.title || "Foto da loja Le Ville Pet"} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
+                  <img src={photo.image_url} alt={photo.title || "Foto da loja Le Ville Pet"} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" decoding="async" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
                 </button>
               ))}
             </div>
@@ -83,9 +84,9 @@ const VenhaNosConhecer = () => {
             </div>
             <div data-animate="fade-up" data-delay="2" className="rounded-2xl overflow-hidden bg-[#E5E5E5] aspect-[4/3] sm:aspect-[16/10] lg:aspect-[16/9] mb-7 lg:mb-9 shadow-[0_10px_40px_-15px_rgba(0,0,0,0.18)]">
               {cfg.conhecer_produtos_image_url && /\.(mp4|webm|mov)(\?|$)/i.test(cfg.conhecer_produtos_image_url) ? (
-                <video src={cfg.conhecer_produtos_image_url} className="w-full h-full object-cover" autoPlay muted loop playsInline />
+                <video src={cfg.conhecer_produtos_image_url} className="w-full h-full object-cover" autoPlay muted loop playsInline preload="metadata" />
               ) : (
-                <img src={cfg.conhecer_produtos_image_url || '/placeholder.svg'} alt={cfg.conhecer_produtos_title} className="w-full h-full object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
+                <img src={cfg.conhecer_produtos_image_url || '/placeholder.svg'} alt={cfg.conhecer_produtos_title} className="w-full h-full object-cover" loading="lazy" decoding="async" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
               )}
             </div>
             <p data-animate="fade-up" data-delay="3" className="text-[#444] text-[15px] sm:text-base leading-relaxed whitespace-pre-line text-center max-w-2xl mx-auto px-1" style={{ fontFamily: 'Inter' }}>{cfg.conhecer_produtos_text || ''}</p>
@@ -99,17 +100,24 @@ const VenhaNosConhecer = () => {
           <div className="container mx-auto px-4">
             <h2 data-animate="fade-up" className="section-title text-black text-center mb-10">{cfg?.conhecer_gallery_title || 'Galeria do Espaço'}</h2>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              {photos.map((photo, i) => (
+              {photos.slice(0, visibleCount).map((photo, i) => (
                 <button key={photo.id} aria-label={photo.title ? `Ver foto: ${photo.title}` : "Ver foto"} data-animate="fade-scale" data-delay={String(Math.min(i, 7))}
                   onClick={() => setLightboxIndex(i)}
                   className="group relative aspect-square rounded-xl overflow-hidden bg-[#E5E5E5]">
-                  <img src={photo.image_url} alt={photo.title || "Foto da loja Le Ville Pet"} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
+                  <img src={photo.image_url} alt={photo.title || "Foto da loja Le Ville Pet"} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" decoding="async" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all flex items-center justify-center">
                     <span className="text-primary text-xl opacity-0 group-hover:opacity-100 transition-opacity">🔍</span>
                   </div>
                 </button>
               ))}
             </div>
+            {visibleCount < photos.length && (
+              <div className="text-center mt-8">
+                <button onClick={() => setVisibleCount(c => c + 12)} className="btn-secondary">
+                  Ver mais fotos ({photos.length - visibleCount} restantes)
+                </button>
+              </div>
+            )}
           </div>
         </section>
       )}

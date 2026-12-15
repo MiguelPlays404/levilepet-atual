@@ -1,5 +1,5 @@
 import { Images, Play, Info } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { aspectStyle } from "@/components/AspectRatioPicker";
 import { defaultVideoCover } from "@/lib/videoThumb";
 
@@ -23,6 +23,26 @@ export function AlbumCard({ album, itemCount, videoCount = 0, onClick, className
   const ar = album.aspect_ratio || "4:3";
   const isVideoCover = album.cover_type === "video" || /\.(mp4|webm|mov|m4v)(\?|$)/i.test(album.cover_url || "");
   const [showInfo, setShowInfo] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || !isVideoCover) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            el.play().catch(() => {});
+          } else {
+            el.pause();
+          }
+        }
+      },
+      { threshold: 0.15 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [isVideoCover]);
 
   return (
     <button
@@ -35,12 +55,13 @@ export function AlbumCard({ album, itemCount, videoCount = 0, onClick, className
       {album.cover_url ? (
         isVideoCover ? (
           <video
+            ref={videoRef}
             src={album.cover_url}
             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.07]"
             muted
             loop
             playsInline
-            autoPlay
+            preload="metadata"
             poster={defaultVideoCover(ar)}
           />
         ) : (
@@ -48,6 +69,7 @@ export function AlbumCard({ album, itemCount, videoCount = 0, onClick, className
             src={album.cover_url}
             alt={album.title}
             loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.07]"
             onError={(e) => ((e.target as HTMLImageElement).src = "/placeholder.svg")}
           />

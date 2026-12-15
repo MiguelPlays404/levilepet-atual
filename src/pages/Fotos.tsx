@@ -84,6 +84,7 @@ const Fotos = () => {
                     <img src={withVersion(photo.image_url, photo.updated_at)} alt={photo.title || "Foto do Le Ville Pet"}
                       className="w-full h-full object-cover group-hover:scale-[1.08] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       loading="lazy"
+                      decoding="async"
                       onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }}
                     />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition-all flex items-center justify-center">

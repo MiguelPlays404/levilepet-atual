@@ -113,14 +113,12 @@ function installChunkErrorRecovery() {
 }
 
 import { getSiteConfig, prewarmCache } from "./lib/dataCache";
-import { prefetchAllPublicRoutes, prefetchRoute } from "./lib/routePrefetch";
+import { prefetchRoute } from "./lib/routePrefetch";
 
 function BrandingApplier() {
   useEffect(() => {
     // Pré-aquece o cache em background assim que o app monta
     prewarmCache();
-    // Pré-carrega chunks públicos em idle → navegação sem Suspense/flash branco
-    prefetchAllPublicRoutes();
     installHoverPrefetch();
     // Recovery automático para chunks ausentes após redeploy
     installChunkErrorRecovery();
@@ -136,10 +134,12 @@ function BrandingApplier() {
           }
           link.href = data.favicon_url;
         }
-        if (data.font_heading || data.font_body) {
-          const fams = [data.font_heading, data.font_body]
-            .filter(Boolean)
-            .map((f) => `family=${encodeURIComponent(f!)}:wght@400;500;600;700&`)
+        const defaultFonts = new Set(["poppins", "inter"]);
+        const extraFonts = [data.font_heading, data.font_body]
+          .filter((f): f is string => Boolean(f && !defaultFonts.has(f.trim().toLowerCase())));
+        if (extraFonts.length > 0) {
+          const fams = extraFonts
+            .map((f) => `family=${encodeURIComponent(f)}:wght@400;500;600;700&`)
             .join("");
           const id = "dynamic-fonts";
           let s = document.getElementById(id) as HTMLLinkElement | null;

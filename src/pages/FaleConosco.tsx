@@ -79,9 +79,9 @@ const FaleConosco = () => {
             </div>
             <div data-animate="fade-right" data-delay="2" className="aspect-[4/3] rounded-2xl overflow-hidden bg-[#E5E5E5]">
               {isContactVideo ? (
-                <video src={contactMedia} className="w-full h-full object-cover" autoPlay muted loop playsInline />
+                <video src={contactMedia} className="w-full h-full object-cover" autoPlay muted loop playsInline preload="metadata" />
               ) : (
-                <img src={contactMedia} alt="Le Ville Pet" className="w-full h-full object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
+                <img src={contactMedia} alt="Le Ville Pet" className="w-full h-full object-cover" loading="lazy" decoding="async" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
               )}
             </div>
           </div>

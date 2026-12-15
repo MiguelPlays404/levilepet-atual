@@ -289,17 +289,22 @@ BEGIN
       WHEN 'videos' THEN 'is_active = true AND (publish_at IS NULL OR publish_at <= now())'
       WHEN 'albums' THEN 'is_active = true AND (publish_at IS NULL OR publish_at <= now()) AND (expire_at IS NULL OR expire_at > now())'
       WHEN 'album_items' THEN 'EXISTS (SELECT 1 FROM public.albums a WHERE a.id = album_items.album_id AND a.is_active = true AND (a.publish_at IS NULL OR a.publish_at <= now()) AND (a.expire_at IS NULL OR a.expire_at > now()))'
+      WHEN 'hoje_no_le_ville' THEN 'is_active = true AND published_at IS NOT NULL AND published_at <= now() AND (expires_at IS NULL OR expires_at > now())'
+      WHEN 'vagas' THEN 'is_active = true'
+      WHEN 'guia_articles' THEN 'public.has_role((select auth.uid()), ''admin'')'
       ELSE 'true'
     END;
-    read_roles := CASE WHEN t IN ('photos', 'videos', 'albums', 'album_items')
-      THEN 'TO anon, authenticated' ELSE '' END;
+    read_roles := CASE WHEN t IN ('photos', 'videos', 'albums', 'album_items', 'hoje_no_le_ville', 'vagas')
+      THEN 'TO anon, authenticated'
+      WHEN t = 'guia_articles' THEN 'TO authenticated'
+      ELSE '' END;
     EXECUTE format(
       'CREATE POLICY %I ON public.%I FOR SELECT %s USING (%s)',
       t || '_public_read', t, read_roles, read_predicate);
     EXECUTE format(
       'CREATE POLICY %I ON public.%I FOR ALL TO authenticated
-         USING (public.has_role(auth.uid(), ''admin''))
-         WITH CHECK (public.has_role(auth.uid(), ''admin''))',
+         USING (public.has_role((select auth.uid()), ''admin''))
+         WITH CHECK (public.has_role((select auth.uid()), ''admin''))',
       t || '_admin_write', t);
   END LOOP;
 
@@ -308,18 +313,22 @@ BEGIN
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format(
       'CREATE POLICY %I ON public.%I FOR SELECT TO authenticated
-         USING (public.has_role(auth.uid(), ''admin''))',
+         USING (public.has_role((select auth.uid()), ''admin''))',
       t || '_admin_read', t);
   END LOOP;
 END
 $$;
 
--- Curtidas de vídeo: qualquer visitante pode registrar
-GRANT INSERT, DELETE ON public.video_likes TO anon;
-CREATE POLICY "video_likes_anon_insert" ON public.video_likes
-  FOR INSERT TO anon WITH CHECK (true);
-CREATE POLICY "video_likes_anon_delete" ON public.video_likes
-  FOR DELETE TO anon USING (true);
+-- Curtidas de vídeo: visitante autenticado ou anônimo pode registrar apenas curtida válida com UUID
+GRANT INSERT ON public.video_likes TO anon;
+CREATE POLICY "public_insert_valid_video_likes" ON public.video_likes
+  FOR INSERT TO anon, authenticated
+  WITH CHECK (
+    device_id IS NOT NULL
+    AND device_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    AND user_identifier IS NULL
+    AND EXISTS (SELECT 1 FROM public.videos WHERE videos.id = video_likes.video_id AND videos.is_active = true)
+  );
 
 -- Triggers de updated_at ---------------------------------------
 DO $$

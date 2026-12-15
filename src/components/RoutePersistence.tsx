@@ -15,34 +15,21 @@ const PUBLIC_PATHS = [
   "/localizacao",
   "/fotos",
   "/videos",
+  "/albuns",
   "/siga-nos",
   "/fale-conosco",
 ];
 
-import { useNavigate } from "react-router-dom";
-
-// Hook que rastreia a rota atual e, na 1ª montagem em "/", reabre a última página
+// Hook que rastreia a rota atual sem redirecionar acessos diretos à Home
 export function useRoutePersistence() {
   const location = useLocation();
-  const navigate = useNavigate();
-
-  // Restauração: roda UMA vez no boot. Se o usuário recarregou e caiu em "/",
-  // mas a última página pública visitada foi outra, volta para lá.
-  useEffect(() => {
-    if (location.pathname !== "/") return;
-    try {
-      const last = localStorage.getItem(LAST_PATH_KEY);
-      if (last && last !== "/" && PUBLIC_PATHS.includes(last)) {
-        navigate(last, { replace: true });
-      }
-    } catch { /* ignore */ }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // Tracking contínuo da rota atual
   useEffect(() => {
     if (PUBLIC_PATHS.includes(location.pathname)) {
-      localStorage.setItem(LAST_PATH_KEY, location.pathname);
+      try {
+        localStorage.setItem(LAST_PATH_KEY, location.pathname);
+      } catch { /* ignore */ }
     }
   }, [location.pathname]);
 }

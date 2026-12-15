@@ -56,10 +56,21 @@ function ensureObservers() {
         io!.unobserve(el);
       }
     },
-    // Antecipa 80px: a animação termina praticamente quando o elemento
+    // Antecipa 120px: a animação termina praticamente quando o elemento
     // encosta na viewport → sensação de conteúdo "já pronto".
-    { threshold: 0, rootMargin: '0px 0px 80px 0px' }
+    { threshold: 0, rootMargin: '0px 0px 120px 0px' }
   );
+
+  const revealInOrAboveViewport = () => {
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    document.querySelectorAll<HTMLElement>('[data-animate]:not(.is-visible)').forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= vh + 120) {
+        reveal(el);
+        io?.unobserve(el);
+      }
+    });
+  };
 
   const observeTree = (root: ParentNode) => {
     root.querySelectorAll<HTMLElement>('[data-animate]:not(.is-visible)').forEach((el) => {
@@ -81,6 +92,9 @@ function ensureObservers() {
   };
 
   observeTree(document);
+  requestAnimationFrame(revealInOrAboveViewport);
+  window.addEventListener('scroll', revealInOrAboveViewport, { passive: true });
+  window.addEventListener('resize', revealInOrAboveViewport, { passive: true });
 
   mo = new MutationObserver((mutations) => {
     for (const m of mutations) {
@@ -90,7 +104,10 @@ function ensureObservers() {
     }
     // Uma única varredura por frame, fora do commit do React.
     if (pending.length && rafId === null) {
-      rafId = requestAnimationFrame(flush);
+      rafId = requestAnimationFrame(() => {
+        flush();
+        revealInOrAboveViewport();
+      });
     }
   });
   mo.observe(document.body, { childList: true, subtree: true });

@@ -29,6 +29,7 @@ export function ThumbImage({ src, alt = "", className = "", imgClassName = "", f
           src={current}
           alt={alt}
           loading={loading}
+          decoding="async"
           className={`w-full h-full object-cover ${imgClassName}`}
           onError={() => setStage((s) => (s < 2 ? ((s + 1) as 1 | 2) : s))}
         />

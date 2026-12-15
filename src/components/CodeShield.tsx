@@ -82,19 +82,15 @@ export function CodeShield() {
     const onSelectStart = (e: Event) => {
       const t = e.target as HTMLElement | null;
       if (isEditable(t)) return;
-      if (t?.closest("[data-allow-select]")) return;
+      if (t?.closest("[data-allow-select], a[href^='tel:'], address")) return;
       e.preventDefault();
-    };
-
-    const onAuxClick = (e: MouseEvent) => {
-      if (e.button === 1) e.preventDefault(); // clique do meio (abrir em nova aba/colar)
     };
 
     // CSS de reforço (seleção e arrasto)
     const style = document.createElement("style");
     style.textContent =
       `body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}` +
-      `input,textarea,[contenteditable='true'],[data-allow-select]{-webkit-user-select:text;user-select:text}` +
+      `input,textarea,[contenteditable='true'],[data-allow-select],a[href^='tel:'],address{-webkit-user-select:text;user-select:text}` +
       `img,video{-webkit-user-drag:none;user-drag:none}` +
       `@media print{body{display:none!important}}`;
     document.head.appendChild(style);
@@ -104,7 +100,6 @@ export function CodeShield() {
     document.addEventListener("dragstart", onDragStart);
     document.addEventListener("copy", onCopy, true);
     document.addEventListener("selectstart", onSelectStart);
-    document.addEventListener("auxclick", onAuxClick, true);
 
     return () => {
       style.remove();
@@ -113,7 +108,6 @@ export function CodeShield() {
       document.removeEventListener("dragstart", onDragStart);
       document.removeEventListener("copy", onCopy, true);
       document.removeEventListener("selectstart", onSelectStart);
-      document.removeEventListener("auxclick", onAuxClick, true);
     };
   }, []);
 

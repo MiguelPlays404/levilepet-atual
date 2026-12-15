@@ -39,15 +39,15 @@ export function Footer() {
             ))}
           </div>
 
-          <div className="flex items-center gap-4 text-[#666] text-xs" style={{ fontFamily: 'Inter' }}>
+          <div className="flex items-center gap-4 text-neutral-400 text-xs" style={{ fontFamily: 'Inter' }}>
             {c?.address && (
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-1" data-allow-select>
                 <MapPin className="w-3 h-3 text-primary" />
                 {c.address}
               </span>
             )}
             {c?.phone && (
-              <a href={`tel:${c.phone}`} className="flex items-center gap-1 hover:text-primary transition-colors">
+              <a href={`tel:${c.phone}`} data-allow-select className="flex items-center gap-1 hover:text-primary transition-colors">
                 <Phone className="w-3 h-3 text-primary" />
                 {c.phone}
               </a>
@@ -63,7 +63,7 @@ export function Footer() {
         </div>
 
         <div className="mt-4 pt-4 border-t border-white/[0.04] flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="text-[#444] text-[11px]" style={{ fontFamily: 'Inter' }}>
+          <p className="text-neutral-400 text-[11px]" style={{ fontFamily: 'Inter' }}>
             © {new Date().getFullYear()} {c?.site_name || 'Le Ville Pet'}. Todos os direitos reservados.
           </p>
           <AdminAccessField />

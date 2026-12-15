@@ -119,15 +119,15 @@ const Videos = () => {
                     </div>
                     <div className="p-4">
                       <h3 className="font-heading font-semibold text-black text-base mb-1 line-clamp-2">{video.title}</h3>
-                      <p className="text-[#AAA] text-[13px] mb-3" style={{ fontFamily: 'Inter' }}>{getTimeAgo(video.published_at)}</p>
+                      <p className="text-neutral-600 text-[13px] mb-3" style={{ fontFamily: 'Inter' }}>{getTimeAgo(video.published_at)}</p>
                       <div className="flex items-center gap-4">
-                      <span className="flex items-center gap-1.5 text-[#A1A1AA] text-sm" style={{ fontFamily: 'Inter', fontWeight: 500 }}>
+                      <span className="flex items-center gap-1.5 text-neutral-600 text-sm" style={{ fontFamily: 'Inter', fontWeight: 500 }}>
                         <Eye className="w-4 h-4" /> {publicViewsLabel(video)}
                       </span>
-                      <button aria-label="Curtir vídeo" onClick={() => toggleLike(video.id)} className="flex items-center gap-2 group/like">
-                        <Heart className={`w-5 h-5 transition-all ${isLiked ? "text-primary fill-primary" : "text-[#A1A1AA] group-hover/like:text-primary"}`}
+                      <button aria-label="Curtir vídeo" onClick={() => toggleLike(video.id)} className="flex items-center gap-2 group/like min-h-[44px]">
+                        <Heart className={`w-5 h-5 transition-all ${isLiked ? "text-amber-700 fill-primary" : "text-neutral-600 group-hover/like:text-amber-700"}`}
                           style={isLiked ? { animation: 'heartBeat 0.5s ease' } : undefined} />
-                        <span className={`text-sm ${isLiked ? 'text-primary' : 'text-[#A1A1AA]'}`} style={{ fontFamily: 'Inter', fontWeight: 500 }}>
+                        <span className={`text-sm ${isLiked ? 'text-amber-700 font-semibold' : 'text-neutral-600'}`} style={{ fontFamily: 'Inter', fontWeight: 500 }}>
                           {publicLikesLabel(video)}
                         </span>
                       </button>

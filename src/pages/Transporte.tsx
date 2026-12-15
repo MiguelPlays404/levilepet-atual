@@ -23,6 +23,7 @@ const Transporte = () => {
   const [content, setContent] = useState<any>(null);
   const [waNum, setWaNum] = useState("5514997145610");
   const [extraPhotos, setExtraPhotos] = useState<any[]>([]);
+  const [visibleCount, setVisibleCount] = useState(12);
   const [videos, setVideos] = useState<any[]>([]);
   const [playerVideo, setPlayerVideo] = useState<any>(null);
   const [lightbox, setLightbox] = useState<number | null>(null);
@@ -234,7 +235,7 @@ const Transporte = () => {
               <h2 data-animate="fade-up" className="section-title text-black text-center mb-10">{content.gallery_section_title}</h2>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {extraPhotos.map((p, idx) => (
+              {extraPhotos.slice(0, visibleCount).map((p, idx) => (
                 <button
                   key={p.id}
                   data-animate="fade-scale"
@@ -247,6 +248,7 @@ const Transporte = () => {
                     src={p.image_url}
                     alt={p.title || `Transporte ${idx + 1}`}
                     loading="lazy"
+                    decoding="async"
                     onError={(e) => { (e.target as HTMLImageElement).src = "/placeholder.svg"; }}
                     className="w-full h-full object-cover group-hover:scale-[1.08] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   />
@@ -258,6 +260,13 @@ const Transporte = () => {
                 </button>
               ))}
             </div>
+            {visibleCount < extraPhotos.length && (
+              <div className="text-center mt-8">
+                <button onClick={() => setVisibleCount(c => c + 12)} className="btn-secondary">
+                  Ver mais fotos ({extraPhotos.length - visibleCount} restantes)
+                </button>
+              </div>
+            )}
           </div>
         </section>
       )}

@@ -4,11 +4,39 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
 
 const BUCKET = "levillepet-media";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, range",
-  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-};
+const ALLOWED_ORIGINS = new Set([
+  "https://levillepet.com.br",
+  "https://www.levillepet.com.br",
+  "http://localhost:8080",
+  "http://localhost:5173",
+]);
+
+function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) return false;
+  if (ALLOWED_ORIGINS.has(origin)) return true;
+  return /^https:\/\/[a-z0-9-]+\.(lovable\.app|lovableproject\.com)$/i.test(origin);
+}
+
+function getCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("origin");
+  const allowOrigin = isAllowedOrigin(origin) ? origin! : "https://levillepet.com.br";
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, range",
+    "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+
+function sanitizeMediaPath(rawPathname: string): string | null {
+  let path = decodeURIComponent(rawPathname).replace(/^.*\/media\/?/, "");
+  if (path.startsWith(`${BUCKET}/`)) path = path.slice(BUCKET.length + 1);
+  path = path.replace(/^\/+/, "");
+  if (!path || path.includes("..") || path.includes("\\") || path.includes("//") || /[\x00-\x1f\x7f]/.test(path)) {
+    return null;
+  }
+  return path;
+}
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -26,24 +54,35 @@ function contentTypeFor(path: string): string {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return new Response("Method not allowed", { status: 405, headers: corsHeaders });
+  }
 
   try {
     const url = new URL(req.url);
-    // remove "/functions/v1/media" e o nome do bucket, se presente
-    let path = decodeURIComponent(url.pathname).replace(/^.*\/media\/?/, "");
-    if (path.startsWith(`${BUCKET}/`)) path = path.slice(BUCKET.length + 1);
-    if (!path) return new Response("Not found", { status: 404, headers: corsHeaders });
+    const path = sanitizeMediaPath(url.pathname);
+    if (!path) return new Response("Invalid path", { status: 400, headers: corsHeaders });
 
     const { data, error } = await admin.storage.from(BUCKET).download(path);
     if (error || !data) {
       return new Response("Not found", { status: 404, headers: corsHeaders });
     }
 
+    const contentType = data.type && data.type !== "application/octet-stream" ? data.type : contentTypeFor(path);
+    const extraHeaders: Record<string, string> = {
+      "X-Content-Type-Options": "nosniff",
+    };
+    if (contentType === "image/svg+xml" || path.toLowerCase().endsWith(".svg")) {
+      extraHeaders["Content-Security-Policy"] = "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'";
+    }
+
     return new Response(data, {
       headers: {
         ...corsHeaders,
-        "Content-Type": data.type && data.type !== "application/octet-stream" ? data.type : contentTypeFor(path),
+        ...extraHeaders,
+        "Content-Type": contentType,
         "Cache-Control": "public, max-age=31536000, immutable",
       },
     });

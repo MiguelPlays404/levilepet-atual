@@ -68,7 +68,7 @@ services:
       GOTRUE_JWT_SECRET: ${JWT_SECRET:?Precisa definir JWT_SECRET}
       GOTRUE_JWT_EXP: 3600
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
-      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_DISABLE_SIGNUP: "true"
       GOTRUE_SITE_URL: ${SITE_URL:?Precisa definir SITE_URL}
       GOTRUE_REDIRECT_URLS: ${SITE_URL}
       GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL:-admin@example.com}

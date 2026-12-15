@@ -1,14 +1,37 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 /**
  * admin-gate — portão único de acesso administrativo.
  *
  * - Rate limiting SERVER-SIDE com bloqueio progressivo:
- *     6 tentativas -> 30s -> (mais 5) 60s -> (mais 5) 15min -> reinicia o ciclo
+ *     6 tentativas -> 30s -> (mais 5) 60s -> (mais 5) 15min (mantém 15min)
  * - Valida o código de acesso (mantido apenas como secret no servidor)
  * - Registra TODA tentativa (sucesso e falha) com timestamp, IP e user-agent
  */
+
+const ALLOWED_ORIGINS = new Set([
+  "https://levillepet.com.br",
+  "https://www.levillepet.com.br",
+  "http://localhost:8080",
+  "http://localhost:5173",
+]);
+
+function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) return false;
+  if (ALLOWED_ORIGINS.has(origin)) return true;
+  return /^https:\/\/[a-z0-9-]+\.(lovable\.app|lovableproject\.com)$/i.test(origin);
+}
+
+function getCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("origin");
+  const allowOrigin = isAllowedOrigin(origin) ? origin! : "https://levillepet.com.br";
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -24,15 +47,19 @@ const admin = createClient(SUPABASE_URL, SERVICE_ROLE, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-const json = (body: unknown, status = 200) =>
+const makeJson = (cors: Record<string, string>) => (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...cors, "Content-Type": "application/json" },
   });
 
 function clientIp(req: Request) {
+  const cf = req.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf;
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const fwd = req.headers.get("x-forwarded-for") || "";
-  return fwd.split(",")[0].trim() || req.headers.get("cf-connecting-ip") || "unknown";
+  return fwd.split(",")[0].trim() || "unknown";
 }
 
 async function audit(entry: Record<string, unknown>) {
@@ -56,7 +83,7 @@ async function registerFailure(ident: string) {
   if (failCount >= threshold) {
     const penalty = PENALTIES_MS[Math.min(stage, PENALTIES_MS.length - 1)];
     lockedUntil = new Date(Date.now() + penalty).toISOString();
-    stage = stage + 1 >= PENALTIES_MS.length ? 0 : stage + 1; // relógio reseta após o ciclo
+    stage = Math.min(stage + 1, PENALTIES_MS.length - 1);
     await admin.from("auth_lockouts").upsert({
       ident, fail_count: 0, stage, locked_until: lockedUntil, updated_at: new Date().toISOString(),
     });
@@ -76,7 +103,10 @@ async function clearFailures(ident: string) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const cors = getCorsHeaders(req);
+  const json = makeJson(cors);
+
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const ip = clientIp(req);
@@ -96,11 +126,17 @@ Deno.serve(async (req) => {
 
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase().slice(0, 200) : "";
   const ident = `${ip}|${action === "login" ? email : "code"}`;
+  const emailIdent = action === "login" && email ? `email|${email}` : null;
 
-  // 1) Bloqueio ativo?
+  // 1) Bloqueio ativo (por IP+alvo ou por e-mail normalizado)?
   const lock = await getLock(ident);
-  if (lock?.locked_until && new Date(lock.locked_until) > new Date()) {
-    const retryAfter = Math.ceil((new Date(lock.locked_until).getTime() - Date.now()) / 1000);
+  const emailLock = emailIdent ? await getLock(emailIdent) : null;
+  const activeLocks = [lock, emailLock].filter(
+    (l): l is NonNullable<typeof lock> => Boolean(l?.locked_until && new Date(l.locked_until) > new Date()),
+  );
+  if (activeLocks.length > 0) {
+    const maxLockedMs = Math.max(...activeLocks.map((l) => new Date(l.locked_until!).getTime()));
+    const retryAfter = Math.ceil((maxLockedMs - Date.now()) / 1000);
     if (action === "status") return json({ locked: true, retryAfter });
     await admin.from("auth_attempts").insert({ ident, ip, email, kind: `${action}_blocked`, success: false });
     return json({ error: "Muitas tentativas. Aguarde para tentar novamente.", locked: true, retryAfter }, 429);
@@ -134,7 +170,11 @@ Deno.serve(async (req) => {
     await admin.from("auth_attempts").insert({ ident, ip, email, kind: "login", success: false });
     await audit({ action: "login_failure", entity: "admin_gate", actor_email: email, ip, user_agent: ua });
     const res = await registerFailure(ident);
-    return json({ error: "Credenciais inválidas.", ...res }, res.locked ? 429 : 401);
+    const emailRes = emailIdent ? await registerFailure(emailIdent) : res;
+    const locked = res.locked || emailRes.locked;
+    const retryAfter = Math.max(res.retryAfter, emailRes.retryAfter);
+    const remaining = Math.min(res.remaining, emailRes.remaining);
+    return json({ error: "Credenciais inválidas.", locked, retryAfter, remaining }, locked ? 429 : 401);
   }
 
   // Só permite sessão para contas com papel admin
@@ -145,10 +185,15 @@ Deno.serve(async (req) => {
     await admin.from("auth_attempts").insert({ ident, ip, email, kind: "login_no_role", success: false });
     await audit({ action: "login_denied_no_role", entity: "admin_gate", actor_id: data.user.id, actor_email: email, ip, user_agent: ua });
     const res = await registerFailure(ident);
-    return json({ error: "Esta conta não tem acesso administrativo.", ...res }, res.locked ? 429 : 403);
+    const emailRes = emailIdent ? await registerFailure(emailIdent) : res;
+    const locked = res.locked || emailRes.locked;
+    const retryAfter = Math.max(res.retryAfter, emailRes.retryAfter);
+    const remaining = Math.min(res.remaining, emailRes.remaining);
+    return json({ error: "Esta conta não tem acesso administrativo.", locked, retryAfter, remaining }, locked ? 429 : 403);
   }
 
   await clearFailures(ident);
+  if (emailIdent) await clearFailures(emailIdent);
   await admin.from("auth_attempts").insert({ ident, ip, email, kind: "login", success: true });
   await audit({ action: "login_success", entity: "admin_gate", actor_id: data.user.id, actor_email: email, ip, user_agent: ua });
 

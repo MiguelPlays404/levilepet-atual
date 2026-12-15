@@ -23,7 +23,7 @@ export default function AdminSecurity() {
   const handleChangePassword = async () => {
     setError("");
     if (!email) return;
-    if (newPassword.length < 6) { setError("A nova senha deve ter pelo menos 6 caracteres"); return; }
+    if (newPassword.length < 10) { setError("A nova senha deve ter pelo menos 10 caracteres (use letras, números e símbolos)"); return; }
     if (newPassword !== confirmPassword) { setError("As senhas não coincidem"); return; }
 
     setSaving(true);

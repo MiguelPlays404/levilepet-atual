@@ -93,6 +93,7 @@ export function DestaquesSection({ locationKey, title, subtitle, background = "#
                   src={photo.image_url}
                   alt={photo.title || "Destaque"}
                   loading="lazy"
+                  decoding="async"
                   onError={(e) => { (e.target as HTMLImageElement).src = "/placeholder.svg"; }}
                   className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.08]"
                 />

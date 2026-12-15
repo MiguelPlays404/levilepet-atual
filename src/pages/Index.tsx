@@ -58,7 +58,7 @@ const Index = () => {
     const src = url || fallback;
     const isVideo = /\.(mp4|webm|mov|m4v)(\?|$)/i.test(src);
     return isVideo ? (
-      <video src={src} className={className} autoPlay muted loop playsInline controls={false} />
+      <video src={src} className={className} autoPlay muted loop playsInline preload="metadata" controls={false} />
     ) : (
       <img
         src={src}
@@ -153,7 +153,7 @@ const Index = () => {
               ].map((s, i) => (
                 <div key={i}>
                   <div className="font-heading font-extrabold text-[1.85rem] text-primary leading-none">{s.num}</div>
-                  <div style={{ fontFamily: 'Inter', fontSize: '12px', color: '#666', marginTop: '5px' }}>{s.label}</div>
+                  <div style={{ fontFamily: 'Inter', fontSize: '12px', color: '#A3A3A3', marginTop: '5px' }}>{s.label}</div>
                 </div>
               ))}
             </div>
