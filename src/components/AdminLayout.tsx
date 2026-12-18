@@ -1,6 +1,6 @@
 import { useState, useEffect, createContext, useContext, Suspense } from "react";
 import { Link, useLocation, useNavigate, Outlet } from "react-router-dom";
-import { LayoutDashboard, Image, Video, Hotel, Eye, Settings, Share2, Shield, LogOut, ExternalLink, Home, Type, Palette, Compass, BookOpen, Star, Truck, CalendarClock, Tv2, Briefcase, Archive, Images, DownloadCloud, ScrollText, FileArchive } from "lucide-react";
+import { LayoutDashboard, Image, Video, Hotel, Eye, Settings, Share2, Shield, LogOut, ExternalLink, Home, Type, Palette, Compass, BookOpen, Star, Truck, CalendarClock, Tv2, Briefcase, Archive, Images, DownloadCloud, ScrollText, FileArchive, HardDrive } from "lucide-react";
 import { destroyAdminSession } from "@/lib/adminSession";
 import { GlobalUploadIndicator } from "./GlobalUploadIndicator";
 
@@ -32,6 +32,7 @@ const navItems = [
   { label: "Vídeos", path: "/admin/videos", icon: Video },
   { label: "Álbuns", path: "/admin/albuns", icon: Images },
   { label: "Abastecer com ZIP", path: "/admin/abastecer-zip", icon: FileArchive },
+  { label: "Central de Fotos (Drive)", path: "/admin/fotos-drive", icon: HardDrive },
   { label: "Agendamento", path: "/admin/agendamento", icon: CalendarClock },
   { label: "Hotelzinho", path: "/admin/hotelzinho", icon: Hotel },
   { label: "Transporte", path: "/admin/transporte", icon: Truck },
