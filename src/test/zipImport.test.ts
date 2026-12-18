@@ -4,6 +4,7 @@ import {
   ALL_PHOTO_LOCATION_KEYS,
   ALL_VIDEO_LOCATION_KEYS,
   classifyZipFile,
+  generateZipUpdateReport,
   inspectZipArchive,
   primaryPhotoCategory,
   primaryVideoCategory,
@@ -88,5 +89,24 @@ describe("zipImport helpers", () => {
     expect(inspected.photos.map((p) => p.fileName)).toEqual(["banho.jpg", "tosa.png"]);
     expect(inspected.videos.map((v) => v.fileName)).toEqual(["hotel.webm", "brincando.mp4"]);
     expect(inspected.ignored).toEqual(["__MACOSX/fotos/._banho.jpg", "notas.txt"]);
+  });
+
+  it("generates a formatted update report reflecting uploaded counts and target sections", () => {
+    const report = generateZipUpdateReport({
+      photosUploaded: 77,
+      videosUploaded: 4,
+      photoLocations: ["galeria", "destaques_home"],
+      videoLocations: ["geral"],
+      zipFileName: "lote-semana.zip",
+    });
+
+    expect(report).toContain("RELATÓRIO SEMANAL DE ATUALIZAÇÃO");
+    expect(report).toContain("**77 novas fotos** à **Galeria Geral**");
+    expect(report).toContain("**Destaque da Semana**");
+    expect(report).toContain("**4 novos vídeos**");
+    expect(report).toContain("não foram recebidas novas fotos ou vídeos** para atualização da página Hotelzinho");
+    expect(report).toContain("não foram recebidas novas fotos ou vídeos** para atualização da página Transporte");
+    expect(report).toContain("M Vortex Studio");
+    expect(report).toContain("levillepet.com.br");
   });
 });

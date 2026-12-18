@@ -331,6 +331,138 @@ export interface ZipImportResult {
   cancelled: boolean;
 }
 
+export interface ZipUpdateReportInput {
+  photosUploaded: number;
+  videosUploaded: number;
+  photoLocations: string[];
+  videoLocations: string[];
+  zipFileName?: string;
+}
+
+/**
+ * Gera o relatório semanal formatado (estilo M Vortex Studio) com base
+ * exatamente no que foi importado pelo ZIP e para quais seções foi direcionado.
+ */
+export function generateZipUpdateReport({
+  photosUploaded,
+  videosUploaded,
+  photoLocations,
+  videoLocations,
+  zipFileName,
+}: ZipUpdateReportInput): string {
+  const hasPhoto = photosUploaded > 0;
+  const hasVideo = videosUploaded > 0;
+  const pSet = new Set(hasPhoto ? photoLocations : []);
+  const vSet = new Set(hasVideo ? videoLocations : []);
+
+  const lines: string[] = ["✨📢 **RELATÓRIO SEMANAL DE ATUALIZAÇÃO**"];
+  if (zipFileName) {
+    lines.push(`📦 Pacote processado: **${zipFileName}**`);
+  }
+
+  // Fotos — Galeria Geral e Home
+  if (hasPhoto && pSet.has("galeria")) {
+    lines.push(
+      `\n📸 Durante esta semana, foram adicionadas **${photosUploaded} ${photosUploaded === 1 ? "nova foto" : "novas fotos"}** à **Galeria Geral**, ampliando o acervo de conteúdos e mantendo a plataforma sempre atualizada.`
+    );
+  } else if (hasPhoto && pSet.has("home")) {
+    lines.push(
+      `\n📸 Durante esta semana, foram adicionadas **${photosUploaded} ${photosUploaded === 1 ? "nova foto" : "novas fotos"}** aos **Momentos da Home**, mantendo a página inicial sempre atualizada.`
+    );
+  }
+
+  // Destaques Home
+  if (hasPhoto && pSet.has("destaques_home")) {
+    lines.push(
+      `\n🌟 Na seção **Destaque da Semana** da página inicial, foram adicionadas **${photosUploaded} ${photosUploaded === 1 ? "nova foto" : "novas fotos"}**, destacando os conteúdos mais recentes para os visitantes.`
+    );
+  }
+
+  // Destaques Hotelzinho
+  if (hasPhoto && pSet.has("destaques_hotel")) {
+    lines.push(
+      `\n⭐ Na seção **Destaques do Hotelzinho**, foram adicionadas **${photosUploaded} ${photosUploaded === 1 ? "nova foto" : "novas fotos"}**, mantendo essa área em evidência.`
+    );
+  }
+
+  // Venha Nos Conhecer
+  if ((hasPhoto && pSet.has("conhecer")) || (hasVideo && vSet.has("conhecer"))) {
+    const parts: string[] = [];
+    if (hasPhoto && pSet.has("conhecer")) parts.push(`**${photosUploaded} ${photosUploaded === 1 ? "foto" : "fotos"}**`);
+    if (hasVideo && vSet.has("conhecer")) parts.push(`**${videosUploaded} ${videosUploaded === 1 ? "vídeo" : "vídeos"}**`);
+    lines.push(
+      `\n🐾 Na página **Venha Nos Conhecer**, foram publicados ${parts.join(" e ")}, apresentando o espaço aos visitantes.`
+    );
+  }
+
+  // Vídeos
+  if (hasVideo) {
+    const videoTargets = VIDEO_LOCATIONS.filter((l) => vSet.has(l.key)).map((l) => l.label);
+    const targetSuffix = videoTargets.length > 0 ? ` (${videoTargets.join(", ")})` : "";
+    lines.push(
+      `\n🎥 Também foram publicados **${videosUploaded} ${videosUploaded === 1 ? "novo vídeo" : "novos vídeos"}**${targetSuffix}, proporcionando uma experiência mais dinâmica e interativa.`
+    );
+  }
+
+  // Hotelzinho
+  const hotelPhotos = hasPhoto && pSet.has("hotelzinho") ? photosUploaded : 0;
+  const hotelVideos = hasVideo && vSet.has("hotelzinho") ? videosUploaded : 0;
+  lines.push("\n🏨 **Hotelzinho**");
+  if (hotelPhotos > 0 || hotelVideos > 0) {
+    const parts: string[] = [];
+    if (hotelPhotos > 0) parts.push(`**${hotelPhotos} ${hotelPhotos === 1 ? "nova foto" : "novas fotos"}**`);
+    if (hotelVideos > 0) parts.push(`**${hotelVideos} ${hotelVideos === 1 ? "novo vídeo" : "novos vídeos"}**`);
+    lines.push(`✅ Foram adicionados ${parts.join(" e ")} para atualização da página **Hotelzinho**.`);
+  } else {
+    lines.push("🚫 Nesta semana, **não foram recebidas novas fotos ou vídeos** para atualização da página Hotelzinho.");
+  }
+
+  // Transporte
+  const transpPhotos = hasPhoto && pSet.has("transporte") ? photosUploaded : 0;
+  const transpVideos = hasVideo && vSet.has("transporte") ? videosUploaded : 0;
+  lines.push("\n🚐 **Transporte**");
+  if (transpPhotos > 0 || transpVideos > 0) {
+    const parts: string[] = [];
+    if (transpPhotos > 0) parts.push(`**${transpPhotos} ${transpPhotos === 1 ? "nova foto" : "novas fotos"}**`);
+    if (transpVideos > 0) parts.push(`**${transpVideos} ${transpVideos === 1 ? "novo vídeo" : "novos vídeos"}**`);
+    lines.push(`✅ Foram adicionados ${parts.join(" e ")} para atualização da página **Transporte**.`);
+  } else {
+    lines.push("🚫 Também **não foram recebidas novas fotos ou vídeos** para atualização da página Transporte.");
+  }
+
+  // Conteúdos pendentes para próximas atualizações
+  const missing: string[] = [];
+  if (hotelPhotos === 0 && hotelVideos === 0) {
+    missing.push("• 📸 Fotos e vídeos para a página **Hotelzinho**.");
+  }
+  if (transpPhotos === 0 && transpVideos === 0) {
+    missing.push("• 📸 Fotos e vídeos para a página **Transporte**.");
+  }
+  if (!pSet.has("destaques_hotel")) {
+    missing.push("• ⭐ Novas imagens para os **Destaques do Hotelzinho**, mantendo essa seção sempre ativa e atualizada.");
+  }
+  if (!pSet.has("destaques_home")) {
+    missing.push("• 🌟 Novas imagens para os **Destaques da Semana** da página inicial.");
+  }
+  if (!hasVideo) {
+    missing.push("• 🎥 Novos vídeos para manter o site ainda mais dinâmico.");
+  }
+
+  if (missing.length > 0) {
+    lines.push("\n📌 **Conteúdos necessários para as próximas atualizações:**");
+    lines.push(...missing);
+  } else {
+    lines.push("\n📌 **Status geral:** Todas as seções principais receberam conteúdos novos nesta atualização!");
+  }
+
+  lines.push(
+    "\n📊 O sistema da **M Vortex Studio** continuará monitorando a plataforma e acompanhando a movimentação dos conteúdos para manter o site sempre moderno, organizado e atualizado.",
+    "\n🖤💛 A equipe da **M Vortex Studio** agradece pela confiança e permanece à disposição para continuar oferecendo a melhor experiência digital aos visitantes do **levillepet.com.br**."
+  );
+
+  return lines.join("\n");
+}
+
 async function runPool<T>(
   items: T[],
   limit: number,

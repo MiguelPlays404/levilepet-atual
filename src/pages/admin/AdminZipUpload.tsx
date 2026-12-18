@@ -8,6 +8,7 @@ import {
   ALL_VIDEO_LOCATION_KEYS,
   PHOTO_LOCATIONS,
   VIDEO_LOCATIONS,
+  generateZipUpdateReport,
   inspectZipArchive,
   runZipImport,
   type ZipImportProgress,
@@ -17,12 +18,16 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Copy,
   FileArchive,
   Image as ImageIcon,
   Loader2,
+  MessageCircle,
+  RotateCcw,
   Sparkles,
   Upload,
   Video as VideoIcon,
@@ -51,6 +56,9 @@ export default function AdminZipUpload() {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<ZipImportProgress | null>(null);
   const [result, setResult] = useState<ZipImportResult | null>(null);
+  const [reportText, setReportText] = useState("");
+  const [reportCopied, setReportCopied] = useState(false);
+  const [lastImportTargets, setLastImportTargets] = useState<{ photoLocations: string[]; videoLocations: string[]; zipFileName: string } | null>(null);
 
   const handleSelectZip = async (file: File | undefined) => {
     if (!file) return;
@@ -65,6 +73,8 @@ export default function AdminZipUpload() {
 
     setInspecting(true);
     setResult(null);
+    setReportText("");
+    setReportCopied(false);
     setProgress(null);
     setZipFileName(file.name);
 
@@ -107,16 +117,21 @@ export default function AdminZipUpload() {
     const totalMedia = inspection.photos.length + inspection.videos.length;
     if (totalMedia === 0) return;
 
+    const effectivePhotoLocations = photoLocations.length ? photoLocations : [...ALL_PHOTO_LOCATION_KEYS];
+    const effectiveVideoLocations = videoLocations.length ? videoLocations : [...ALL_VIDEO_LOCATION_KEYS];
+
     const controller = new AbortController();
     abortRef.current = controller;
     setRunning(true);
     setResult(null);
+    setReportText("");
+    setReportCopied(false);
 
     try {
       const res = await runZipImport({
         inspection,
-        photoLocations: photoLocations.length ? photoLocations : [...ALL_PHOTO_LOCATION_KEYS],
-        videoLocations: videoLocations.length ? videoLocations : [...ALL_VIDEO_LOCATION_KEYS],
+        photoLocations: effectivePhotoLocations,
+        videoLocations: effectiveVideoLocations,
         videoAspectMode,
         fixedVideoAspect,
         signal: controller.signal,
@@ -124,6 +139,22 @@ export default function AdminZipUpload() {
       });
 
       setResult(res);
+      setLastImportTargets({
+        photoLocations: effectivePhotoLocations,
+        videoLocations: effectiveVideoLocations,
+        zipFileName,
+      });
+      if (res.photosUploaded > 0 || res.videosUploaded > 0) {
+        setReportText(
+          generateZipUpdateReport({
+            photosUploaded: res.photosUploaded,
+            videosUploaded: res.videosUploaded,
+            photoLocations: effectivePhotoLocations,
+            videoLocations: effectiveVideoLocations,
+            zipFileName,
+          })
+        );
+      }
       if (res.cancelled) {
         toast({
           title: "Importação cancelada",
@@ -610,6 +641,76 @@ export default function AdminZipUpload() {
                     ))}
                   </ul>
                 )}
+              </div>
+            )}
+
+            {(result.photosUploaded > 0 || result.videosUploaded > 0) && (
+              <div className="pt-4 border-t border-white/10 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="font-heading font-bold text-sm text-white">
+                      Relatório de Atualização para Enviar
+                    </h4>
+                    <p className="text-xs text-[#A1A1AA]">
+                      Gerado automaticamente com os números e destinos deste ZIP. Edite se quiser e copie para enviar.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!lastImportTargets) return;
+                        setReportText(
+                          generateZipUpdateReport({
+                            photosUploaded: result.photosUploaded,
+                            videosUploaded: result.videosUploaded,
+                            photoLocations: lastImportTargets.photoLocations,
+                            videoLocations: lastImportTargets.videoLocations,
+                            zipFileName: lastImportTargets.zipFileName,
+                          })
+                        );
+                        setReportCopied(false);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-heading font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Regerar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(reportText);
+                          setReportCopied(true);
+                          toast({ title: "Relatório copiado!", description: "Cole no WhatsApp ou onde preferir." });
+                          setTimeout(() => setReportCopied(false), 2500);
+                        } catch {
+                          toast({ title: "Não foi possível copiar automaticamente", variant: "destructive" });
+                        }
+                      }}
+                      className="btn-primary inline-flex items-center gap-1.5 text-xs px-4 py-2"
+                    >
+                      {reportCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      {reportCopied ? "Copiado!" : "Copiar Relatório"}
+                    </button>
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(reportText)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-heading font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      Enviar no WhatsApp
+                    </a>
+                  </div>
+                </div>
+
+                <textarea
+                  value={reportText}
+                  onChange={(e) => setReportText(e.target.value)}
+                  rows={14}
+                  className="w-full rounded-xl bg-[#111113] border border-white/10 p-4 text-xs sm:text-sm text-zinc-100 leading-relaxed font-body focus:outline-none focus:border-primary/60"
+                />
               </div>
             )}
           </div>
